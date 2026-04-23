@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>LCD Automotivo Final PRO</title>
+
+<style>
+body {
+    background: radial-gradient(circle, #000 40%, #020202 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    flex-direction: column;
+    font-family: Arial;
+}
+
+/* VELOCÍMETRO */
+.velocimetro {
+    width: 220px;
+    height: 120px;
+    border-top-left-radius: 220px;
+    border-top-right-radius: 220px;
+    border: 5px solid #0f0;
+    border-bottom: none;
+    position: relative;
+    margin-bottom: 20px;
+    box-shadow: 0 0 20px #0f0;
+}
+
+.velocimetro::before {
+    content: "";
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    border-top-left-radius: 220px;
+    border-top-right-radius: 220px;
+    border-top: 5px solid #00ffcc;
+    box-shadow: 0 0 30px #00ffcc;
+}
+
+/* PONTEIRO SUAVE */
+.ponteiro {
+    width: 4px;
+    height: 90px;
+    background: red;
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform-origin: bottom;
+    transform: rotate(-90deg);
+    box-shadow: 0 0 10px red;
+    transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* DISPLAY */
+.lcd {
+    background: #111;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 0 20px #00ffcc;
+    text-align: center;
+}
+
+/* INPUTS */
+.digits input {
+    width: 60px;
+    height: 60px;
+    margin: 5px;
+    font-size: 28px;
+    text-align: center;
+    border-radius: 50%;
+    border: none;
+    background: black;
+    color: #00ffcc;
+    box-shadow: inset 0 0 10px #00ffcc;
+}
+
+/* LED */
+.led {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-block;
+    margin: 5px;
+    background: #222;
+}
+
+.on { box-shadow: 0 0 15px; }
+#led-ok.on { background: lime; }
+#led-erro.on { background: red; }
+#led-troca.on { background: yellow; }
+
+/* TECLADO */
+.teclado { margin-top: 20px; }
+
+.teclado button {
+    width: 60px;
+    height: 60px;
+    margin: 5px;
+    font-size: 20px;
+    border-radius: 10px;
+    border: none;
+    background: #111;
+    color: #0f0;
+    box-shadow: 0 0 10px #0f0;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="velocimetro">
+    <div class="ponteiro" id="ponteiro"></div>
+</div>
+
+<div class="lcd">
+
+    <div class="digits">
+        <input type="password" maxlength="1" id="d1">
+        <input type="password" maxlength="1" id="d2">
+        <input type="password" maxlength="1" id="d3">
+        <input type="password" maxlength="1" id="d4">
+    </div>
+
+    <div>
+        <div id="led-ok" class="led"></div>
+        <div id="led-erro" class="led"></div>
+        <div id="led-troca" class="led"></div>
+    </div>
+
+    <div class="teclado">
+        <div>
+            <button onclick="digitar(1)">1</button>
+            <button onclick="digitar(2)">2</button>
+            <button onclick="digitar(3)">3</button>
+        </div>
+        <div>
+            <button onclick="digitar(4)">4</button>
+            <button onclick="digitar(5)">5</button>
+            <button onclick="digitar(6)">6</button>
+        </div>
+        <div>
+            <button onclick="digitar(7)">7</button>
+            <button onclick="digitar(8)">8</button>
+            <button onclick="digitar(9)">9</button>
+        </div>
+        <div>
+            <button onclick="limpar()">C</button>
+            <button onclick="digitar(0)">0</button>
+            <button onclick="enter()">OK</button>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let senha = "1234";
+let modoTroca = false;
+let index = 0;
+let timer;
+
+/* DIGITAR */
+function digitar(num) {
+    resetTimer();
+    let inputs = document.querySelectorAll(".digits input");
+
+    if (index < inputs.length) {
+        inputs[index].value = num;
+        index++;
+    }
+}
+
+/* ENTER */
+function enter() {
+    let valor = d1.value + d2.value + d3.value + d4.value;
+
+    resetLEDs();
+
+    if (valor === "11") {
+        modoTroca = true;
+        limpar();
+        return;
+    }
+
+    if (modoTroca) {
+        senha = valor;
+        led("led-troca");
+        modoTroca = false;
+        limpar();
+        return;
+    }
+
+    if (valor === senha) {
+        led("led-ok");
+        moverVelocimetro(180);
+    } else {
+        led("led-erro");
+        moverVelocimetro(0);
+    }
+
+    limpar();
+}
+
+/* VELOCÍMETRO SUAVE */
+function moverVelocimetro(grau) {
+    document.getElementById("ponteiro").style.transform =
+        "rotate(" + (grau - 90) + "deg)";
+}
+
+/* LED */
+function led(id) {
+    document.getElementById(id).classList.add("on");
+}
+
+function resetLEDs() {
+    document.querySelectorAll(".led").forEach(l => l.classList.remove("on"));
+}
+
+/* LIMPAR */
+function limpar() {
+    document.querySelectorAll("input").forEach(i => i.value = "");
+    index = 0;
+}
+
+/* TIMER */
+function resetTimer() {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+        limpar();
+        resetLEDs();
+    }, 20000);
+}
+</script>
+
+</body>
+</html>
